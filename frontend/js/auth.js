@@ -1,161 +1,178 @@
 import { auth, provider } from './firebase-config.js';
 import { signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
-import { API_BASE } from './api.js';
+import { apiGet, apiPost } from './api.js';
+import { $, DEFAULT_AVATAR, watchlistCache } from './utils.js';
 
-export function initAuth(onLoginCallback, onLogoutCallback) {
-    const loginBtn = document.getElementById('login-btn');
-    const authWarning = document.getElementById('auth-warning');
+const PROFILE_TTL_MS = 10 * 60 * 1000;
+const profileKey = (uid) => `user_profile_${uid}`;
 
-    if (loginBtn) {
-        loginBtn.addEventListener('click', () => {
-            signInWithPopup(auth, provider).catch(error => console.error("Login failed:", error));
-        });
+// Signed-in user for the current page. Populated before onLogin callbacks fire.
+export const session = { uid: null, displayName: null, photoURL: null };
+
+// Falls back to the default avatar if a (e.g. expired) Google photo URL fails to load.
+export function setAvatar(img, src) {
+    img.onerror = () => {
+        img.onerror = null;
+        img.src = DEFAULT_AVATAR;
+    };
+    img.src = src;
+}
+
+export function avatarUrl(user) {
+    const src = user?.photoURL;
+    return src ? src.replace(/^http:\/\//, 'https://') : DEFAULT_AVATAR;
+}
+
+async function fetchProfile(uid) {
+    try {
+        const cached = JSON.parse(sessionStorage.getItem(profileKey(uid)));
+        if (cached && Date.now() - cached.cached_at < PROFILE_TTL_MS) return cached.data;
+    } catch {
+        // Ignore corrupt cache entries.
     }
+    const data = await apiGet('/user', { uid });
+    sessionStorage.setItem(profileKey(uid), JSON.stringify({ cached_at: Date.now(), data }));
+    return data;
+}
+
+function setAuthWarning(message) {
+    const warning = $('auth-warning');
+    if (!warning) return;
+    if (message) warning.textContent = message;
+    warning.hidden = !message;
+}
+
+export function initAuth(onLogin, onLogout) {
+    $('login-btn')?.addEventListener('click', () => {
+        signInWithPopup(auth, provider).catch((error) => console.error("Login failed:", error));
+    });
 
     onAuthStateChanged(auth, async (user) => {
-        if (user) {
-            try {
-                const cacheKey = `user_profile_${user.uid}`;
-                const cachedRaw = sessionStorage.getItem(cacheKey);
-                let data = null;
+        if (!user) {
+            Object.assign(session, { uid: null, displayName: null, photoURL: null });
+            $('login-btn')?.removeAttribute('hidden');
+            $('profile-link')?.setAttribute('hidden', '');
+            setAuthWarning('Please log in to continue.');
+            onLogout?.();
+            return;
+        }
 
-                if (cachedRaw) {
-                    const cached = JSON.parse(cachedRaw);
-                    const isFresh = Date.now() - cached.cached_at < (10 * 60 * 1000);
-                    if (isFresh) {
-                        data = cached.data;
-                    }
-                }
-
-                if (!data) {
-                    const res = await fetch(`${API_BASE}/user?uid=${user.uid}`);
-                    data = await res.json();
-                    sessionStorage.setItem(cacheKey, JSON.stringify({
-                        cached_at: Date.now(),
-                        data
-                    }));
-                }
-                
-                if (!data.exists || !data.user.display_name) {
-                    showDisplayNameModal(user, onLoginCallback);
-                } else {
-                    completeLogin(user, data.user.display_name, onLoginCallback);
-                }
-            } catch (error) {
-                console.error("Failed to check user status:", error);
+        try {
+            const data = await fetchProfile(user.uid);
+            const displayName = data.exists ? data.user.display_name : null;
+            if (displayName) {
+                completeLogin(user, displayName, onLogin);
+            } else {
+                showDisplayNameModal(user, (name) => completeLogin(user, name, onLogin));
             }
-        } else {
-            window.currentUserUid = null;
-            window.currentUserDisplayName = null;
-            
-            const profileLink = document.getElementById('profile-link');
-            
-            if (loginBtn) loginBtn.style.display = 'inline-block';
-            if (profileLink) profileLink.style.display = 'none';
-            if (authWarning) authWarning.style.display = 'block';
-            
-            if (onLogoutCallback) onLogoutCallback();
+        } catch (error) {
+            console.error("Failed to check user status:", error);
+            setAuthWarning("Couldn't reach the server. Please refresh to try again.");
         }
     });
 }
 
-export function logoutUser() {
-    signOut(auth).then(() => {
-        if (window.currentUserUid) {
-            sessionStorage.removeItem(`user_profile_${window.currentUserUid}`);
+function completeLogin(user, displayName, onLogin) {
+    Object.assign(session, { uid: user.uid, displayName, photoURL: avatarUrl(user) });
+
+    $('login-btn')?.setAttribute('hidden', '');
+    const profileLink = $('profile-link');
+    const profilePic = $('profile-pic');
+    if (profileLink && profilePic) {
+        setAvatar(profilePic, session.photoURL);
+        profileLink.hidden = false;
+    }
+    setAuthWarning(null);
+
+    onLogin?.(user);
+}
+
+export async function logoutUser() {
+    const uid = session.uid;
+    try {
+        await signOut(auth);
+        if (uid) {
+            sessionStorage.removeItem(profileKey(uid));
+            watchlistCache.clear(uid);
         }
         window.location.href = 'index.html';
-    }).catch((error) => {
+    } catch (error) {
         console.error("Sign out error", error);
-    });
+    }
 }
 
-export function showDisplayNameModal(user, onLoginCallback) {
-    let modal = document.getElementById('display-name-modal');
-    if (!modal) {
-        modal = document.createElement('div');
-        modal.id = 'display-name-modal';
-        modal.innerHTML = `
-            <div style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 1000; display: flex; justify-content: center; align-items: center; backdrop-filter: blur(5px);">
-                <div style="background: var(--card-bg); padding: 40px; border-radius: 16px; text-align: center; max-width: 400px; width: 90%; border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
-                    <h2 style="margin-top: 0; margin-bottom: 10px;">Welcome to Anime Ranker!</h2>
-                    <p style="color: var(--text-muted); margin-bottom: 24px;">Please choose a unique display name.</p>
-                    <input type="text" id="display-name-input" placeholder="Display Name" style="padding: 14px; margin-bottom: 10px; width: 100%; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); background: rgba(0,0,0,0.2); color: white; font-size: 1rem; box-sizing: border-box;">
-                    <p id="display-name-error" style="color: #ef4444; display: none; margin-bottom: 16px; font-size: 0.9rem;"></p>
-                    <button id="submit-display-name" class="primary-btn" style="width: 100%;">Save & Continue</button>
-                </div>
+/**
+ * Prompt for a display name. When `dismissible` is true (editing an existing name)
+ * a Cancel button is shown; first-time setup must be completed.
+ */
+export function showDisplayNameModal(user, onSaved, { dismissible = false, initialValue = '' } = {}) {
+    $('display-name-modal')?.remove();
+
+    const submitLabel = dismissible ? 'Save' : 'Save & Continue';
+    const backdrop = document.createElement('div');
+    backdrop.id = 'display-name-modal';
+    backdrop.className = 'modal-backdrop';
+    backdrop.innerHTML = `
+        <form class="modal" role="dialog" aria-modal="true" aria-labelledby="display-name-title" novalidate>
+            <h2 id="display-name-title">${dismissible ? 'Edit Display Name' : 'Welcome to Anime Ranker!'}</h2>
+            <p>${dismissible ? 'Other users can find you by this name in Compare.' : 'Please choose a unique display name.'}</p>
+            <input type="text" class="text-input" name="display_name" placeholder="Display Name" maxlength="30" autocomplete="nickname" required>
+            <p class="form-error" role="alert" hidden></p>
+            <div class="modal-actions">
+                ${dismissible ? '<button type="button" class="secondary-btn" data-action="cancel">Cancel</button>' : ''}
+                <button type="submit" class="primary-btn">${submitLabel}</button>
             </div>
-        `;
-        document.body.appendChild(modal);
+        </form>
+    `;
+    document.body.appendChild(backdrop);
 
-        document.getElementById('submit-display-name').addEventListener('click', async () => {
-            const input = document.getElementById('display-name-input');
-            const errorMsg = document.getElementById('display-name-error');
-            const name = input.value.trim();
-            
-            if (!name) {
-                errorMsg.innerText = "Display name cannot be empty.";
-                errorMsg.style.display = 'block';
-                return;
-            }
-            
-            const btn = document.getElementById('submit-display-name');
-            btn.innerText = "Saving...";
-            btn.disabled = true;
+    const form = backdrop.querySelector('form');
+    const input = form.elements.display_name;
+    const errorMsg = form.querySelector('.form-error');
+    const submitBtn = form.querySelector('button[type="submit"]');
+    input.value = initialValue;
+    input.focus();
 
-            try {
-                const response = await fetch(`${API_BASE}/user/display_name`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ uid: user.uid, display_name: name })
-                });
-                const resData = await response.json();
-                
-                if (response.ok) {
-                    sessionStorage.removeItem(`user_profile_${user.uid}`);
-                    modal.style.display = 'none';
-                    completeLogin(user, name, onLoginCallback);
-                } else {
-                    errorMsg.innerText = resData.error || "Name already taken.";
-                    errorMsg.style.display = 'block';
-                    btn.innerText = "Save & Continue";
-                    btn.disabled = false;
-                }
-            } catch (err) {
-                errorMsg.innerText = "Network error. Please try again.";
-                errorMsg.style.display = 'block';
-                btn.innerText = "Save & Continue";
-                btn.disabled = false;
-            }
+    const close = () => {
+        backdrop.remove();
+        document.removeEventListener('keydown', onKeydown);
+    };
+    const onKeydown = (event) => {
+        if (event.key === 'Escape') close();
+    };
+    if (dismissible) {
+        form.querySelector('[data-action="cancel"]').addEventListener('click', close);
+        backdrop.addEventListener('click', (event) => {
+            if (event.target === backdrop) close();
         });
+        document.addEventListener('keydown', onKeydown);
     }
-    modal.style.display = 'block';
-}
 
-function completeLogin(user, displayName, onLoginCallback) {
-    window.currentUserUid = user.uid;
-    window.currentUserDisplayName = displayName;
-    
-    const loginBtn = document.getElementById('login-btn');
-    const profileLink = document.getElementById('profile-link');
-    const profilePic = document.getElementById('profile-pic');
-    const authWarning = document.getElementById('auth-warning');
+    const showError = (message) => {
+        errorMsg.textContent = message;
+        errorMsg.hidden = false;
+    };
 
-    if (loginBtn) loginBtn.style.display = 'none';
-    
-    if (profileLink && profilePic) {
-        profileLink.style.display = 'inline-block';
-        
-        let photoSrc = user.photoURL;
-    
-        if (photoSrc && photoSrc.startsWith('http://')) {
-            photoSrc = photoSrc.replace('http://', 'https://');
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const name = input.value.trim();
+        if (!name) {
+            showError("Display name cannot be empty.");
+            return;
         }
-        
-        profilePic.src = photoSrc || './frontend/images/default.webp';
-    }
-    
-    if (authWarning) authWarning.style.display = 'none';
-    
-    if (onLoginCallback) onLoginCallback(user);
+
+        submitBtn.textContent = "Saving...";
+        submitBtn.disabled = true;
+        try {
+            await apiPost('/user/display_name', { uid: user.uid, display_name: name });
+            sessionStorage.removeItem(profileKey(user.uid));
+            session.displayName = name;
+            close();
+            onSaved?.(name);
+        } catch (error) {
+            showError(error.message || "Couldn't save. Please try again.");
+            submitBtn.textContent = submitLabel;
+            submitBtn.disabled = false;
+        }
+    });
 }

@@ -41,7 +41,7 @@ Designed to stay strictly within GCP's Free Tier, Anime Ranker utilizes heavy ca
 
 ### Under the Hood: Caching & Data Integrity
 1. **Memory Caching (`TTLCache`):** Global and per-user ranking data is cached in backend memory. Matchups are generated with *zero database reads* by comparing adjacent scores in the cache. 
-2. **Client-Side Caching:** The Watchlist UI utilizes browser storage to prevent redundant database queries on page revisits.
+2. **Client-Side Caching:** The Watchlist UI caches in browser storage (30-minute TTL) to prevent redundant database queries on page revisits. Static JS/CSS is served with `no-cache` (cheap ETag revalidation) so deploys take effect immediately, while cover images are cached for 30 days.
 3. **Atomic Writes:** When a user votes, the updated Global and Personal Elo scores (calculated with a K-factor of 32) are written back to Firestore simultaneously using batched operations.
 4. **Optimized Schema:** User-specific fields (like total matches and custom display names) are isolated at the root `users` document to keep the `personal_anime` sub-collections lightweight, while bounded queries (`limit(1)`) ensure efficient user lookups for the Compare feature.
 
@@ -58,11 +58,13 @@ show-ranker/
 │   ├── datasets/               # Raw and cleaned JSON data
 │   ├── clean_data.py           # Consolidates seasons/spinoffs into franchises
 │   ├── ingest_data.py          # Fetches show data from AniList GraphQL
-│   └── upload_to_firestore.py  # Script to populate the live database
+│   ├── add_specific_data.py    # Fetches & appends specific shows by title
+│   └── upload_data.py          # Script to populate the live database
 ├── frontend/                   # Firebase Hosting Static Assets
 │   ├── js/                     # Modular Vanilla JS components
-│   │   ├── api.js
-│   │   ├── auth.js
+│   │   ├── api.js              # API base URL + fetch helpers with error handling
+│   │   ├── auth.js             # Google Sign-In, session state, display-name modal
+│   │   ├── utils.js            # DOM/escaping helpers, toast, watchlist cache
 │   │   └── firebase-config.js
 │   ├── images/                 # Optimized .webp cover images
 │   ├── index.html              # The Matchup voting UI
@@ -89,12 +91,12 @@ python3 app.py
 *(Note: You will need a `firebase_credentials.json` service account key in the `backend` folder for local database access).*
 
 ### 2. Frontend
-Because the application uses ES Modules and Firebase Authentication, opening the raw HTML files directly in a browser will not work. You must serve the files locally using the Firebase CLI:
+Because the application uses ES Modules and Firebase Authentication, opening the raw HTML files directly in a browser will not work. You must serve the files locally using the Firebase Hosting emulator (port `5002` is set in `firebase.json`, since macOS AirPlay occupies the default `5000`). Using a `demo-` project ID lets it run without `firebase login`:
 
 ```bash
-firebase serve --only hosting
+firebase emulators:start --only hosting --project demo-show-ranker
 ```
-Open the localhost URL provided by the CLI (usually `http://localhost:5002`). Ensure the `API_BASE` variable in your frontend code points to your local Flask server (`http://127.0.0.1:8080/api`) during testing.
+Open `http://localhost:5002` (use `localhost` rather than `127.0.0.1`, as it is an authorized domain for Google Sign-In). Ensure the `API_BASE` variable in your frontend code points to your local Flask server (`http://127.0.0.1:8080/api`) during testing.
 
 ## Deployment
 

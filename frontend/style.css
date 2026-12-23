@@ -1,36 +1,68 @@
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap');
-
 /* =========================================
-   1. VARIABLES & THEME
+   1. DESIGN TOKENS
 ========================================= */
 :root {
     --bg-color: #0f1115;
-    --card-bg: rgba(30, 33, 40, 0.7);
+    --surface: rgba(30, 33, 40, 0.7);
+    --surface-hover: rgba(40, 44, 52, 0.85);
+    --surface-subtle: rgba(255, 255, 255, 0.04);
+    --border: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.16);
+
     --text-color: #f8fafc;
     --text-muted: #94a3b8;
-    --primary-color: #6366f1;
+    --text-subtle: #64748b;
+
+    --primary: #6366f1;
     --primary-hover: #4f46e5;
-    --secondary-color: #334155;
-    --secondary-hover: #ef4444;
-    --accent-glow: rgba(99, 102, 241, 0.4);
+    --primary-light: #a5b4fc;
+    --primary-glow: rgba(99, 102, 241, 0.35);
+
+    --neutral: #334155;
+    --neutral-hover: #475569;
+
+    --success: #10b981;
+    --success-hover: #059669;
+    --success-glow: rgba(16, 185, 129, 0.3);
+
+    --danger: #ef4444;
+    --danger-hover: #dc2626;
+    --danger-glow: rgba(239, 68, 68, 0.3);
+
+    --radius-sm: 8px;
+    --radius: 12px;
+    --radius-lg: 18px;
+
+    --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.3);
+    --shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+    --blur: blur(12px);
 }
 
 /* =========================================
    2. BASE & TYPOGRAPHY
 ========================================= */
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+[hidden] {
+    display: none !important;
+}
+
 body {
-    font-family: 'Outfit', sans-serif;
+    font-family: 'Outfit', system-ui, sans-serif;
     background-color: var(--bg-color);
     background-image: radial-gradient(circle at 50% 0%, #1e1b4b 0%, var(--bg-color) 50%);
     background-repeat: no-repeat;
     background-attachment: fixed;
     color: var(--text-color);
     margin: 0;
-    padding: 10px 20px;
+    padding: 10px 20px 40px;
     text-align: center;
     min-height: 100vh;
-    min-height: -webkit-fill-available;
-    box-sizing: border-box;
+    min-height: 100dvh;
     overflow-x: hidden;
     display: flex;
     flex-direction: column;
@@ -40,30 +72,21 @@ body {
 h1 {
     font-weight: 700;
     font-size: 1.5rem;
-    margin-top: 0;
-    margin-bottom: 4px;
-    background: linear-gradient(to right, #a5b4fc, #818cf8);
+    margin: 0 0 12px;
+    background: linear-gradient(to right, var(--primary-light), #818cf8);
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
     color: transparent;
 }
 
-/* =========================================
-   3. NAVIGATION & AUTH
-========================================= */
-nav {
-    display: inline-flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    align-items: center;
-    margin-bottom: 20px;
-    padding: 8px 20px;
-    background: rgba(15, 17, 21, 0.5);
-    backdrop-filter: blur(10px);
-    border-radius: 20px;
-    border: 1px solid rgba(255, 255, 255, 0.05);
-    gap: 12px 20px;
+a {
+    color: inherit;
+}
+
+:focus-visible {
+    outline: 2px solid var(--primary-light);
+    outline-offset: 2px;
 }
 
 .page-container {
@@ -72,216 +95,316 @@ nav {
     margin: 0 auto;
 }
 
+.muted {
+    color: var(--text-muted);
+}
+
+/* =========================================
+   3. NAVIGATION
+========================================= */
+nav {
+    display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 12px 20px;
+    margin-bottom: 20px;
+    padding: 8px 20px;
+    background: rgba(15, 17, 21, 0.5);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 20px;
+}
+
 nav a {
     color: var(--text-color);
     text-decoration: none;
     font-size: 1.1rem;
     font-weight: 500;
-    transition: color 0.3s, text-shadow 0.3s;
+    transition: color 0.2s, text-shadow 0.2s;
 }
 
-nav a:hover {
-    color: var(--primary-color);
-    text-shadow: 0 0 10px var(--accent-glow);
+nav a:hover,
+nav a[aria-current="page"] {
+    color: var(--primary-light);
+    text-shadow: 0 0 10px var(--primary-glow);
 }
 
-#user-info {
-    margin-left: 20px;
-    color: var(--text-muted);
+nav a[aria-current="page"] {
+    font-weight: 600;
 }
 
-#login-btn, #logout-btn {
-    padding: 6px 12px;
-    font-size: 0.9rem;
+.nav-profile {
+    display: inline-flex;
+    margin-left: 4px;
 }
 
-#logout-btn {
-    background-color: #d32f2f;
+.nav-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 2px solid var(--primary);
+    object-fit: cover;
+    display: block;
 }
 
-#logout-btn:hover {
-    background-color: #b71c1c;
-    box-shadow: 0 4px 15px rgba(211, 47, 47, 0.3);
+.nav-profile[aria-current="page"] .nav-avatar {
+    box-shadow: 0 0 0 3px var(--primary-glow);
 }
 
 /* =========================================
-   4. BUTTONS & CONTROLS
+   4. BUTTONS & INPUTS
 ========================================= */
 button {
-    background-color: var(--primary-color);
+    background-color: var(--primary);
     color: white;
-    border: none;
+    border: 1px solid transparent;
     padding: 10px 20px;
     border-radius: 10px;
     cursor: pointer;
     font-size: 1rem;
     font-weight: 600;
     font-family: inherit;
-    transition: all 0.2s ease;
+    transition: background-color 0.2s, border-color 0.2s, box-shadow 0.2s, transform 0.2s, opacity 0.2s;
     box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
 }
 
 button:hover {
     background-color: var(--primary-hover);
-    transform: translateY(-2px);
-    box-shadow: 0 6px 20px var(--accent-glow);
+    box-shadow: 0 6px 20px var(--primary-glow);
 }
 
 button:active {
     transform: translateY(1px);
 }
 
+button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.btn-sm {
+    padding: 6px 12px;
+    font-size: 0.9rem;
+}
+
 .primary-btn {
-    background: linear-gradient(135deg, #6366f1, #4f46e5);
+    background: linear-gradient(135deg, var(--primary), var(--primary-hover));
 }
 
 .secondary-btn {
-    background-color: var(--secondary-color);
+    background: var(--neutral);
     font-size: 0.9rem;
     padding: 8px 16px;
-    /* color: var(--text-muted); */
 }
 
 .secondary-btn:hover {
-    background-color: var(--secondary-hover);
-    color: white;
-    box-shadow: 0 6px 20px rgba(239, 68, 68, 0.3);
+    background: var(--neutral-hover);
+    box-shadow: var(--shadow-sm);
 }
 
-.controls-wrapper {
-    max-width: 650px;
-    margin: 0 auto 20px auto;
+.success-btn {
+    background: var(--success);
 }
 
+.success-btn:hover {
+    background: var(--success-hover);
+    box-shadow: 0 6px 20px var(--success-glow);
+}
+
+.danger-btn {
+    background: var(--danger-hover);
+}
+
+.danger-btn:hover {
+    background: #b91c1c;
+    box-shadow: 0 6px 20px var(--danger-glow);
+}
+
+.text-input {
+    background-color: rgba(0, 0, 0, 0.25);
+    border: 1px solid var(--border-strong);
+    color: var(--text-color);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-family: inherit;
+    font-size: 1rem;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.text-input:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--primary-glow);
+}
+
+/* Segmented toggle row used on Leaderboard & Watchlist */
 .controls {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
     align-items: center;
     gap: 10px;
-    margin-bottom: 0;
 }
 
-.controls button {
+.controls-wrapper {
+    max-width: 650px;
+    margin: 0 auto 20px;
+}
+
+.toggle-btn {
     background-color: rgba(51, 65, 85, 0.6);
     backdrop-filter: blur(5px);
-    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.05);
     color: var(--text-color);
-    transition: all 0.3s ease;
 }
 
-.controls button.active-toggle {
-    background-color: var(--primary-color);
+.toggle-btn:hover {
+    background-color: rgba(71, 85, 105, 0.8);
+    border-color: rgba(255, 255, 255, 0.1);
+    box-shadow: var(--shadow-sm);
+}
+
+.toggle-btn.active,
+.toggle-btn[aria-pressed="true"] {
+    background-color: var(--primary);
     border-color: var(--primary-hover);
-    box-shadow: 0 4px 15px var(--accent-glow);
+    box-shadow: 0 4px 15px var(--primary-glow);
     color: white;
 }
 
-.controls button:hover:not(.active-toggle) {
-    background-color: rgba(71, 85, 105, 0.8);
-    border-color: rgba(255, 255, 255, 0.1);
-}
-
 /* =========================================
-   5. MATCHUP CARDS
+   5. SHARED SURFACES, STATUS & FEEDBACK
 ========================================= */
-.matchup-container {
-    display: flex;
-    justify-content: center;
-    align-items: stretch;
-    gap: 20px;
-    flex-wrap: wrap;
-    margin-bottom: 8px;
-}
-
-.anime-card {
-    background-color: var(--card-bg);
-    backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 20px;
-    padding: 14px;
-    width: min(250px, 30vh);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.3s;
-}
-
-.anime-card:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 15px 40px rgba(99, 102, 241, 0.2);
-    border-color: rgba(99, 102, 241, 0.3);
-}
-
-.anime-card img {
-    width: 100%;
-    height: auto;
-    aspect-ratio: 46 / 64; 
-    object-fit: cover; 
-    border-radius: 12px;
-    margin-bottom: 8px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.4);
-    transition: transform 0.4s ease;
-}
-
-.anime-card:hover img {
-    transform: scale(1.03);
-}
-
-.anime-card h2 {
-    font-size: 1.05rem;
-    margin-bottom: 6px;
-    font-weight: 600;
-    line-height: 1.3;
-}
-
-.button-group {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-/* =========================================
-   6. LEADERBOARD COMPONENTS
-========================================= */
-.export-btn {
-    background-color: #10b981 !important;
-    border-color: #10b981 !important;
-    padding: 8px 16px;
-    font-size: 0.85rem;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    color: white !important;
-    margin-left: 4px;
-}
-
-.export-btn:hover {
-    background-color: #059669 !important;
-    border-color: #059669 !important;
-    box-shadow: 0 6px 20px rgba(16, 185, 129, 0.3) !important;
-}
-
-.auth-warning-box {
+.notice {
     color: var(--text-muted);
-    background: var(--card-bg);
+    background: var(--surface);
     backdrop-filter: blur(8px);
-    border: 1px solid rgba(255, 255, 255, 0.05);
-    border-radius: 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
     padding: 24px 32px;
     margin: 20px auto;
     width: 100%;
     max-width: 500px;
-    box-sizing: border-box;
     font-size: 1.05rem;
     line-height: 1.5;
 }
 
-#loading {
+.notice p {
+    margin: 0;
+}
+
+.notice button,
+.notice .link-btn {
+    margin-top: 14px;
+}
+
+.link-btn {
+    display: inline-block;
+    background: var(--primary);
+    color: white;
+    padding: 10px 20px;
+    border-radius: 10px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 0.2s, box-shadow 0.2s;
+}
+
+.link-btn:hover {
+    background: var(--primary-hover);
+    box-shadow: 0 6px 20px var(--primary-glow);
+}
+
+.status-text {
     color: var(--text-muted);
     font-size: 1rem;
     padding: 20px;
+}
+
+.status-text p {
+    margin: 0 0 12px;
+}
+
+.toast {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    transform: translate(-50%, 20px);
+    background: rgba(30, 33, 40, 0.95);
+    border: 1px solid var(--border-strong);
+    color: var(--text-color);
+    padding: 10px 18px;
+    border-radius: 999px;
+    box-shadow: var(--shadow);
+    font-size: 0.95rem;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s, transform 0.25s;
+    z-index: 1100;
+    max-width: calc(100vw - 32px);
+}
+
+.toast.visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
+.toast.error {
+    border-color: rgba(239, 68, 68, 0.6);
+}
+
+.modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.75);
+    backdrop-filter: blur(5px);
+    z-index: 1000;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 16px;
+}
+
+.modal {
+    background: #1b1e25;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow);
+    padding: 32px;
+    width: 100%;
+    max-width: 400px;
+}
+
+.modal h2 {
+    margin: 0 0 8px;
+}
+
+.modal p {
+    color: var(--text-muted);
+    margin: 0 0 20px;
+}
+
+.modal .text-input {
+    width: 100%;
+    margin-bottom: 10px;
+}
+
+.modal .form-error {
+    color: var(--danger);
+    font-size: 0.9rem;
+    margin: 0 0 12px;
+}
+
+.modal-actions {
+    display: flex;
+    gap: 10px;
+}
+
+.modal-actions button {
+    flex: 1;
+    font-size: 0.95rem;
+    padding: 10px 14px;
 }
 
 @keyframes fadeInUp {
@@ -295,32 +418,80 @@ button:active {
     }
 }
 
+/* =========================================
+   6. MATCHUP
+========================================= */
+.matchup-container {
+    display: flex;
+    justify-content: center;
+    align-items: stretch;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+}
+
+.anime-card {
+    background-color: var(--surface);
+    backdrop-filter: var(--blur);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 14px;
+    width: min(250px, 30vh);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.3s, border-color 0.3s;
+}
+
+.anime-card img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 46 / 64;
+    object-fit: cover;
+    border-radius: var(--radius);
+    margin-bottom: 8px;
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.4s ease;
+}
+
+.anime-card h2 {
+    font-size: 1.05rem;
+    margin: 0 0 10px;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.button-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+/* =========================================
+   7. LEADERBOARD & COMPARE
+========================================= */
 .leaderboard-list {
     max-width: 650px;
     margin: 0 auto;
     text-align: left;
-    list-style-position: inside;
+    list-style: none;
     padding: 0;
 }
 
 .leaderboard-item {
-    background-color: var(--card-bg);
+    background-color: var(--surface);
     backdrop-filter: blur(8px);
-    border: 1px solid rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border);
     margin-bottom: 10px;
     padding: 10px 16px;
-    border-radius: 12px;
+    border-radius: var(--radius);
     display: flex;
     align-items: center;
     font-size: 1.05rem;
     transition: transform 0.2s, background-color 0.2s, border-color 0.2s;
-    animation: fadeInUp 0.35s ease both;
-}
-
-.leaderboard-item:hover {
-    transform: scale(1.02);
-    background-color: rgba(40, 44, 52, 0.8);
-    border-color: rgba(99, 102, 241, 0.3);
+    /* "backwards" (not "both") so the finished animation doesn't pin transform and block :hover */
+    animation: fadeInUp 0.35s ease backwards;
 }
 
 .leaderboard-item img {
@@ -329,21 +500,21 @@ button:active {
     object-fit: cover;
     border-radius: 6px;
     margin: 0 16px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    box-shadow: var(--shadow-sm);
     flex-shrink: 0;
 }
 
-.leaderboard-item .title {
+.leaderboard-item .title,
+.compare-row .title {
     flex: 1;
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
 }
 
 .rank {
     font-weight: 700;
-    color: #a5b4fc;
-    width: 40px; 
+    color: var(--primary-light);
+    width: 40px;
     flex-shrink: 0;
     font-size: 1.15rem;
     text-align: center;
@@ -353,7 +524,7 @@ button:active {
     margin-left: auto;
     font-weight: 600;
     color: var(--text-muted);
-    background: rgba(255,255,255,0.05);
+    background: rgba(255, 255, 255, 0.05);
     padding: 5px 12px;
     border-radius: 20px;
     font-size: 0.9rem;
@@ -363,13 +534,12 @@ button:active {
 
 .unranked-item {
     opacity: 0.5;
-    background-color: rgba(26, 26, 26, 0.6);
 }
 
-.unranked-badge {
+.badge {
     font-size: 0.75rem;
-    color: #888;
-    background-color: rgba(51, 51, 51, 0.8);
+    color: var(--text-muted);
+    background-color: rgba(255, 255, 255, 0.08);
     padding: 2px 6px;
     border-radius: 4px;
     margin-left: 8px;
@@ -390,32 +560,21 @@ button:active {
     flex-wrap: wrap;
 }
 
-.compare-name-input {
+.compare-search-row .text-input {
     min-width: 240px;
-    background-color: var(--card-bg);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    color: var(--text-color);
-    border-radius: 10px;
-    padding: 10px 12px;
-    font-family: inherit;
     font-size: 0.95rem;
-    outline: none;
-}
-
-.compare-name-input:focus {
-    border-color: var(--primary-color);
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
 }
 
 .compare-status {
     color: var(--text-muted);
     margin: 8px 0 10px;
+    min-height: 1.2em;
 }
 
 .compare-blurb {
     background: rgba(99, 102, 241, 0.12);
     border: 1px solid rgba(99, 102, 241, 0.35);
-    border-radius: 12px;
+    border-radius: var(--radius);
     padding: 12px 16px;
     font-size: 0.95rem;
     margin-bottom: 14px;
@@ -429,9 +588,9 @@ button:active {
 }
 
 .compare-column {
-    background: var(--card-bg);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
     padding: 10px;
     text-align: left;
 }
@@ -439,7 +598,8 @@ button:active {
 .compare-column h3 {
     margin: 0 0 8px;
     font-size: 1rem;
-    color: #a5b4fc;
+    color: var(--primary-light);
+    overflow-wrap: anywhere;
 }
 
 .compare-list {
@@ -453,17 +613,13 @@ button:active {
     align-items: center;
     gap: 8px;
     padding: 8px;
-    border-radius: 8px;
-    background: rgba(255, 255, 255, 0.03);
+    border-radius: var(--radius-sm);
+    background: var(--surface-subtle);
     margin-bottom: 7px;
 }
 
 .compare-row .rank {
     width: 36px;
-}
-
-.compare-row .title {
-    flex: 1;
 }
 
 .compare-row .score {
@@ -476,12 +632,128 @@ button:active {
 }
 
 /* =========================================
-   7. ACCOUNT DASHBOARD
+   8. WATCHLIST
+========================================= */
+.watchlist-controls {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    margin: 0 auto 20px;
+}
+
+.show-count {
+    color: var(--text-muted);
+    font-size: 0.95rem;
+}
+
+.show-count strong {
+    color: var(--primary-light);
+}
+
+.watchlist-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 24px;
+    padding: 0 20px;
+    width: 100%;
+    max-width: 1100px;
+    margin: 0 auto;
+}
+
+.watchlist-card {
+    background-color: var(--surface);
+    backdrop-filter: var(--blur);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-shadow: var(--shadow);
+    transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.3s, border-color 0.3s, opacity 0.4s;
+}
+
+.watchlist-card img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 46 / 64;
+    object-fit: cover;
+    border-radius: 10px;
+    margin-bottom: 4px;
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.4s ease;
+}
+
+.watchlist-card h3 {
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin: 0 0 4px;
+    flex-grow: 1;
+    line-height: 1.35;
+}
+
+.anilist-link {
+    text-decoration: none;
+    transition: color 0.2s;
+}
+
+.anilist-link:hover {
+    color: var(--primary-light);
+}
+
+.favorite-toggle-btn {
+    align-self: center;
+    padding: 6px 12px;
+    font-size: 0.8rem;
+    border-radius: 999px;
+    background: rgba(239, 68, 68, 0.15);
+    color: #f87171;
+    border-color: rgba(239, 68, 68, 0.45);
+    box-shadow: none;
+    min-width: 100px;
+}
+
+.favorite-toggle-btn:hover {
+    background: rgba(239, 68, 68, 0.28);
+    color: #fecaca;
+    box-shadow: 0 6px 14px rgba(239, 68, 68, 0.2);
+}
+
+.favorite-toggle-btn[aria-pressed="true"] {
+    background: var(--danger);
+    color: white;
+    border-color: var(--danger);
+}
+
+.watchlist-card.removing {
+    opacity: 0;
+    transform: scale(0.9) translateY(10px);
+    pointer-events: none;
+}
+
+.empty-state {
+    grid-column: 1 / -1;
+    color: var(--text-muted);
+    padding: 60px 20px;
+    font-size: 1.1rem;
+    line-height: 1.6;
+}
+
+.empty-state .empty-icon {
+    font-size: 3rem;
+    margin-bottom: 16px;
+    display: block;
+}
+
+/* =========================================
+   9. ACCOUNT
 ========================================= */
 .profile-section {
     display: flex;
     flex-direction: column;
     align-items: center;
+    gap: 10px;
     margin-bottom: 30px;
 }
 
@@ -489,20 +761,14 @@ button:active {
     width: 80px;
     height: 80px;
     border-radius: 50%;
-    margin-bottom: 12px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.4);
-    border: 2px solid rgba(255, 255, 255, 0.1);
+    object-fit: cover;
+    box-shadow: var(--shadow-sm);
+    border: 2px solid var(--border-strong);
 }
 
 .profile-section h2 {
     margin: 0;
     font-size: 1.5rem;
-}
-
-.profile-section .edit-btn {
-    margin-top: 10px;
-    font-size: 0.85rem;
-    padding: 6px 12px;
 }
 
 .stats-grid {
@@ -513,48 +779,46 @@ button:active {
 }
 
 .stat-card {
-    background: var(--card-bg);
-    backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: var(--surface);
+    backdrop-filter: var(--blur);
+    border: 1px solid var(--border);
     border-radius: 16px;
     padding: 20px;
-    text-align: center;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    box-shadow: var(--shadow);
 }
 
 .stat-card h3 {
     font-size: 0.9rem;
     color: var(--text-muted);
-    margin-top: 0;
-    margin-bottom: 10px;
+    margin: 0 0 10px;
     font-weight: 500;
 }
 
-.stat-card .stat-value {
+.stat-value {
     font-size: 1.8rem;
     font-weight: 700;
-    color: var(--primary-color);
+    color: var(--primary);
     margin: 0;
-    text-shadow: 0 0 10px rgba(99, 102, 241, 0.4);
+    text-shadow: 0 0 10px var(--primary-glow);
 }
 
-.stat-card .stat-subtext {
+.stat-value.small {
+    font-size: 1.4rem;
+}
+
+.stat-subtext {
     font-size: 0.8rem;
-    color: #888;
+    color: var(--text-subtle);
     margin-top: 5px;
     display: block;
 }
 
-.danger-btn {
-    background-color: rgba(220, 38, 38, 0.8) !important;
-    border-color: rgba(239, 68, 68, 0.8) !important;
-    color: white !important;
+.stat-subtext.positive {
+    color: var(--success);
 }
 
-.danger-btn:hover {
-    background-color: #dc2626 !important;
-    border-color: #ef4444 !important;
-    box-shadow: 0 6px 20px rgba(220, 38, 38, 0.3) !important;
+.stat-subtext.negative {
+    color: var(--danger);
 }
 
 .account-actions {
@@ -564,27 +828,67 @@ button:active {
     align-items: center;
     margin-top: 20px;
     padding-top: 20px;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    border-top: 1px solid var(--border);
 }
 
 /* =========================================
-   8. RESPONSIVE DESIGN (MOBILE)
+   10. HOVER EFFECTS (pointer devices only, so taps don't leave "stuck" lifts on mobile)
+========================================= */
+@media (hover: hover) {
+    button:hover {
+        transform: translateY(-2px);
+    }
+
+    button:disabled:hover {
+        transform: none;
+    }
+
+    .favorite-toggle-btn:hover {
+        transform: translateY(-1px);
+    }
+
+    .anime-card:hover,
+    .watchlist-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 40px rgba(99, 102, 241, 0.2);
+        border-color: rgba(99, 102, 241, 0.3);
+    }
+
+    .anime-card:hover img,
+    .watchlist-card:hover img {
+        transform: scale(1.03);
+    }
+
+    .leaderboard-item:hover {
+        transform: scale(1.02);
+        background-color: var(--surface-hover);
+        border-color: rgba(99, 102, 241, 0.3);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-delay: 0ms !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+/* =========================================
+   11. RESPONSIVE (MOBILE)
 ========================================= */
 @media (max-width: 680px) {
     body {
-        padding: 8px 10px;
+        padding: 8px 10px 32px;
     }
 
-    #user-info {
-        display: none; 
-    }
-    
     nav {
         padding: 8px 12px;
         gap: 6px 12px;
-        margin-bottom: 6px;
+        margin-bottom: 10px;
         max-width: 100%;
-        box-sizing: border-box;
         border-radius: 14px;
     }
 
@@ -594,13 +898,39 @@ button:active {
 
     h1 {
         font-size: 1.3rem;
-        margin-bottom: 4px;
+        margin-bottom: 8px;
     }
 
+    button {
+        padding: 8px 12px;
+        font-size: 0.85rem;
+        border-radius: var(--radius-sm);
+    }
+
+    .btn-sm,
+    .secondary-btn {
+        padding: 6px 10px;
+        font-size: 0.8rem;
+    }
+
+    .controls {
+        gap: 8px;
+    }
+
+    .toggle-btn {
+        padding: 8px 14px;
+    }
+
+    .notice {
+        padding: 18px 20px;
+        font-size: 0.95rem;
+        margin: 16px auto;
+    }
+
+    /* Matchup */
     .matchup-container {
-        flex-direction: row;
         gap: 10px;
-        margin-bottom: 6px;
+        margin-bottom: 10px;
     }
 
     .anime-card {
@@ -610,7 +940,7 @@ button:active {
     }
 
     .anime-card img {
-        border-radius: 8px;
+        border-radius: var(--radius-sm);
         margin-bottom: 6px;
     }
 
@@ -623,33 +953,7 @@ button:active {
         gap: 5px;
     }
 
-    button {
-        padding: 8px 12px;
-        font-size: 0.85rem;
-        border-radius: 8px;
-    }
-
-    .secondary-btn {
-        padding: 6px 10px;
-        font-size: 0.75rem;
-    }
-
-    .controls {
-        gap: 8px;
-        padding: 0;
-        margin-top: 2px;
-    }
-
-    .controls button {
-        padding: 8px 14px;
-        font-size: 0.85rem;
-    }
-
-    .export-btn {
-        font-size: 0.8rem !important;
-        padding: 7px 12px;
-    }
-
+    /* Leaderboard */
     .leaderboard-item {
         padding: 8px 12px;
         font-size: 0.95rem;
@@ -671,19 +975,53 @@ button:active {
         font-size: 0.8rem;
     }
 
-    .auth-warning-box {
-        padding: 18px 20px;
-        font-size: 0.95rem;
-        margin: 16px auto;
-    }
-
     .compare-columns {
         grid-template-columns: 1fr;
     }
 
-    .compare-name-input {
+    .compare-search-row .text-input {
         min-width: 0;
         width: 100%;
+    }
+
+    /* Watchlist */
+    .watchlist-grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+        padding: 0 8px;
+        max-width: 640px;
+    }
+
+    .watchlist-card {
+        border-radius: var(--radius);
+        padding: 10px;
+        display: grid;
+        grid-template-columns: 72px minmax(0, 1fr);
+        column-gap: 10px;
+        row-gap: 8px;
+        align-items: start;
+        text-align: left;
+    }
+
+    .watchlist-card img {
+        grid-row: 1 / 4;
+        width: 72px;
+        height: 104px;
+        margin: 0;
+        border-radius: var(--radius-sm);
+    }
+
+    .watchlist-card h3 {
+        margin: 0;
+        font-size: 0.95rem;
+    }
+
+    .watchlist-card button {
+        width: 100%;
+        min-width: 0;
+        font-size: 0.82rem;
+        padding: 8px 10px;
+        border-radius: var(--radius-sm);
     }
 }
 
@@ -701,7 +1039,7 @@ button:active {
         gap: 6px;
     }
 
-    .controls button {
+    .toggle-btn {
         padding: 7px 10px;
         font-size: 0.78rem;
     }
